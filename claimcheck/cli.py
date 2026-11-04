@@ -110,6 +110,8 @@ def cmd_review(args) -> int:
     if args.text:
         copy = args.text
     elif args.file:
+        if not Path(args.file).is_file():
+            raise SystemExit(f"review: copy file {args.file!r} not found.")
         copy = Path(args.file).read_text(encoding="utf-8")
     else:
         copy = sys.stdin.read()
@@ -150,6 +152,11 @@ def cmd_run(args) -> int:
     judge = _load_judge(args.judge, enabled=not args.no_judge)
     results = run_suite(adapter, cases, corpus, judge=judge, recall_k=args.k)
     sb = aggregate(results)
+    if args.baseline and not Path(args.baseline).exists():
+        raise SystemExit(
+            f"run: baseline {args.baseline!r} not found. Create one with "
+            f"`claimcheck baseline --out {args.baseline}`, or drop --baseline."
+        )
     baseline = load_baseline(args.baseline) if args.baseline else None
     gate = evaluate_gate(sb, baseline) if args.baseline else None
     print(console_summary(sb, gate))
@@ -230,8 +237,7 @@ def cmd_baseline(args) -> int:
 
 def cmd_drift(args) -> int:
     corpus = _load_corpus(args)
-    cases = filter_cases(load_dir(args.data), split="frozen")
-    validate_against_corpus(cases, corpus)
+    cases = filter_cases(_load_cases(args, corpus), split="frozen")
     if not cases:
         raise SystemExit("no frozen-split cases found for drift check")
     adapter = _load_adapter(args.adapter, corpus)
