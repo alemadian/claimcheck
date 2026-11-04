@@ -295,7 +295,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("review", help="review a piece of copy against the corpus")
     corpus_arg(sp)
     sp.add_argument("--text", help="the copy to review (inline)")
-    sp.add_argument("--file", help="a file of copy to review")
+    sp.add_argument("--file", help="a file of copy to review (with neither --text nor --file, "
+                                   "the copy is read from stdin)")
     sp.set_defaults(func=cmd_review)
 
     sp = sub.add_parser("run", help="run the suite and print a summary")
