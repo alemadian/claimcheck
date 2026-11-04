@@ -6,7 +6,9 @@ return the strict JSON the rubric asks for. Pin the model id and prompt version
 in JudgeConfig so every verdict records exactly which judge produced it; that is
 what makes the calibration and drift signals meaningful over time.
 
-Point the CLI at it:  claimcheck run --judge examples.real_judge_adapter:make_judge ...
+Point the CLI at it from the repo root (python -m puts the current directory on
+the import path so `examples` resolves; the installed `claimcheck` script does not):
+  python -m claimcheck.cli run --judge examples.real_judge_adapter:make_judge ...
 """
 
 from __future__ import annotations

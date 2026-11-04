@@ -13,7 +13,9 @@ The only hard rules your adapter must honor:
      return SUPPORTED/CONTRADICTED without a citation to a retrieved passage,
      and never attach a support citation to an UNSUPPORTED verdict.
 
-Point the CLI at it:  claimcheck gate --adapter examples.real_reviewer_adapter:make_adapter ...
+Point the CLI at it from the repo root (python -m puts the current directory on
+the import path so `examples` resolves; the installed `claimcheck` script does not):
+  python -m claimcheck.cli gate --adapter examples.real_reviewer_adapter:make_adapter ...
 """
 
 from __future__ import annotations
