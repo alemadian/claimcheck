@@ -125,3 +125,15 @@ def test_corpus_manifest_stays_in_sync():
         e = entries[cid]
         assert e["source_url"] == doc["source_url"], f"{cid}: source_url drift"
         assert e["sha256"] == hashlib.sha256(doc["text"].encode("utf-8")).hexdigest(), f"{cid}: sha256 drift"
+
+
+def test_package_version_stays_in_sync():
+    # claimcheck.__version__ must match the version pyproject.toml publishes, so
+    # `import claimcheck` and `pip show claimcheck` report the same release.
+    import re
+
+    import claimcheck
+    from tests.conftest import ROOT
+    m = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.MULTILINE)
+    assert m, "no version found in pyproject.toml"
+    assert claimcheck.__version__ == m.group(1), "claimcheck.__version__ drifted from pyproject.toml"
