@@ -44,9 +44,10 @@ Reviewing 4 claim(s) against 15 source passages (corpus: stripe_docs.jsonl)
 [OK ] claim 2: Stripe is available in 195 countries.
         verdict: SUPPORTED - Every figure in the claim matches the cited source.
         source : [d_countries] https://stripe.com/en-ca/pricing (captured 2026-06-28)
+                 "Stripe is available in 195 countries."
 
 [!! ] claim 3: The rate for a successful card charge is just 1.9%.
-        verdict: CONTRADICTED - The source states a different percentage value than the claim.
+        verdict: CONTRADICTED - The source states a different pct value than the claim.
         source : [d_card_rate] https://stripe.com/en-ca/pricing (captured 2026-06-28)
                  "For online domestic card payments, Stripe charges 2.9% + CA$0.30 per successful card charge."
 
