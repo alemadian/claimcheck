@@ -13,8 +13,13 @@ def test_cli_run_clean(capsys):
 def test_cli_gate_blocks_on_buggy(tmp_path, capsys):
     base = tmp_path / "baseline.json"
     assert main(["baseline", "--data", GOLDEN, "--out", str(base)]) == 0
-    assert main(["gate", "--data", BUGGY, "--baseline", str(base)]) == 1
-    assert "BLOCK" in capsys.readouterr().out
+    assert main(["gate", "--data", BUGGY, "--adapter", "claimcheck.buggy_adapter:make_adapter",
+                 "--baseline", str(base)]) == 1
+    out = capsys.readouterr().out
+    assert "BLOCK" in out
+    # The clean reviewer on this data also blocks (the case sets differ), so
+    # require the buggy adapter's own trust failures, not just the set change.
+    assert "Tier 1 FAILED" in out
 
 
 def test_cli_calibrate(capsys):
