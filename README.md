@@ -261,6 +261,7 @@ inside the reference reviewer.
 claimcheck/
   schema.py        dataclasses + strict loaders for cases and reviewer output
   corpus.py        the pinned source-of-truth corpus + the retriever
+  dataset.py       strict golden-set loading + corpus cross-check + slicing
   agent.py         ReviewerAdapter + the reference reviewer + claim splitting
   buggy_adapter.py deliberately flawed adapter used only to prove the gate blocks
   deterministic.py layer 1 trust checks (no model)
@@ -269,6 +270,7 @@ claimcheck/
     client.py      JudgeClient + offline FakeJudgeClient + JudgeConfig
     rubric_judge.py layer 3 faithfulness + citation correctness (decoy swap)
     calibration.py  judge-vs-human agreement tracker
+  runner.py        drives an adapter over the cases + collects every layer per case
   metrics.py       aggregation -> headline + per-slice + per-case scoreboard
   gating.py        layered CI regression gate
   drift.py         time-series log + drift alarms
