@@ -76,6 +76,8 @@ def _load_judge(spec: str | None, enabled: bool) -> JudgeClient | None:
     if not spec:
         return FakeJudgeClient(JudgeConfig())
     mod_name, _, fn_name = spec.partition(":")
+    if not fn_name:
+        raise SystemExit(f"--judge must be 'module:factory', got {spec!r}")
     factory = getattr(importlib.import_module(mod_name), fn_name)
     obj = factory()
     if not isinstance(obj, JudgeClient):

@@ -1,4 +1,6 @@
 """End-to-end smoke tests that mirror the demo flow in the README."""
+import pytest
+
 from claimcheck.cli import main
 from tests.conftest import BUGGY, CALIB, GOLDEN
 
@@ -42,3 +44,9 @@ def test_cli_review_publishes_supported_copy(capsys):
                  "Every card number is encrypted at rest with AES-256."])
     assert code == 0
     assert "PUBLISH" in capsys.readouterr().out
+
+
+def test_cli_rejects_a_judge_spec_without_a_factory():
+    # same 'module:factory' contract and clear error as --adapter, not an AttributeError
+    with pytest.raises(SystemExit, match="--judge must be 'module:factory'"):
+        main(["run", "--judge", "claimcheck.judges.client"])
