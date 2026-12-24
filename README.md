@@ -302,9 +302,9 @@ tests/             pytest suite covering every layer
   trust layer and the evaluation, not a novel retriever; an embedding retriever
   drops in behind the same interface.
 - The bundled reference reviewer is a deterministic first pass, not a semantic
-  claim checker. It is lexical retrieval plus number-and-unit comparison, so it
-  is strong exactly where the money is (a confidently wrong price, fee, or
-  encryption level) and weak on what lexical matching cannot see: negation, a
+  claim checker. It is lexical retrieval plus number, unit and date comparison,
+  so it is strong exactly where the money is (a confidently wrong price, fee,
+  year, or encryption level) and weak on what lexical matching cannot see: negation, a
   false clause smuggled in next to a true one, and relationship or causal errors.
   Those are the cases you put a model behind the same `ReviewerAdapter` for. The
   point of the repo is that the trust layer and the harness do not change when

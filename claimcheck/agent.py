@@ -13,6 +13,7 @@ genuine (if simple) reviewer:
     -> nothing clears the relevance floor?  ABSTAIN, before any model spend
     -> a passage is on-subject and the claim's facts match it?  SUPPORTED (cite)
     -> a passage is on-subject but a stated number conflicts?    CONTRADICTED (cite)
+    -> the passage dates the same fact to another year?          CONTRADICTED (cite)
     -> on-subject passage that does not actually back the claim?  UNSUPPORTED (no cite)
 
 The discipline is *cite-or-abstain*: it never returns SUPPORTED without a
@@ -89,6 +90,65 @@ def extract_quantities(text: str) -> dict[str, set]:
         nums.add(round(float(m.group(0)), 4))
 
     return {"pct": pcts, "money": moneys, "num": nums}
+
+
+# --------------------------------------------------------------------------- #
+# Dates                                                                        #
+#                                                                              #
+# A year is not a loose number. "Promoted in 2024" must not pass because some  #
+# other on-topic passage happens to mention 2024, so dates are read separately #
+# and checked only against the passage that best matches the claim.            #
+# --------------------------------------------------------------------------- #
+_MONTHS = (
+    "january february march april may june july august september october november december"
+).split()
+_DATE = re.compile(
+    r"(?:\b(" + "|".join(_MONTHS) + r")\s+)?(?<![\d.,$])\b((?:19|20)\d{2})\b(?!\s*(?:%|percent\b)|[.,]\d)",
+    re.IGNORECASE,
+)
+# "2000 emails" is a count; "2024 was" and "2024 sales" are still years.
+_COUNTED = re.compile(r"\+?\s+(?!(?:was|is|has|as|sales)\b)(?:[a-z]+s|people)\b")
+_SPAN = re.compile(r"\b((?:19|20)\d{2})\s*(?:to|through|until|-|\u2013)\s*(?:the\s+)?((?:19|20)\d{2}|present)\b", re.IGNORECASE)
+_CLAUSE = re.compile(r"[,;]\s+|\.\s+")
+
+
+def extract_dates(text: str) -> set[tuple[str | None, int]]:
+    """Return the (month, year) pairs in ``text``; month is None when unstated."""
+    return {
+        ((m.group(1) or "").lower() or None, int(m.group(2)))
+        for m in _DATE.finditer(text or "")
+        if not _COUNTED.match(text, m.end())
+    }
+
+
+def _without_dates(text: str) -> str:
+    return _DATE.sub(lambda m: m.group(0) if _COUNTED.match(text, m.end()) else " ", text)
+
+
+def _date_matched(value: tuple[str | None, int], candidates: set[tuple[str | None, int]]) -> bool:
+    """Years must be equal; months must agree only when both sides state one."""
+    month, year = value
+    return any(year == y and (month is None or m is None or month == m) for m, y in candidates)
+
+
+def _inside_span(year: int, text: str) -> bool:
+    """True when ``text`` gives a range such as "2018 to 2023" that covers ``year``."""
+    return any(
+        int(a) < year and (b.lower() == "present" or year < int(b)) for a, b in _SPAN.findall(text)
+    )
+
+
+def _same_fact_text(claim: str, text: str) -> str:
+    """Narrow ``text`` to the clauses that carry the claim's own figures, when
+    those clauses are dated. "187% in 2024, 158% in 2025" then dates 187% to
+    2024 alone, so "187% in 2025" is caught."""
+    want = extract_quantities(_without_dates(claim))
+    hits = []
+    for clause in _CLAUSE.split(text):
+        have = extract_quantities(_without_dates(clause))
+        if extract_dates(clause) and any(want[k] & have[k] for k in want):
+            hits.append(clause)
+    return ", ".join(hits) or text
 
 
 def _has_any(q: dict[str, set[float]]) -> bool:
@@ -203,11 +263,39 @@ class ReferenceReviewer(ReviewerAdapter):
                 "Retrieved passages are on the same topic but none actually states this claim.",
             )
 
-        claim_q = extract_quantities(claim)
+        # ---- dates first, against the best-matching passage only ---------- #
+        claim_dates = extract_dates(claim)
+        undated = _without_dates(claim)
+        if claim_dates:
+            top = max(overlap_score(undated, d.text) for d in subject_docs)
+            best_docs = [d for d in subject_docs if overlap_score(undated, d.text) == top]
+            dated = [
+                d
+                for d in best_docs
+                if all(_date_matched(v, extract_dates(_same_fact_text(undated, d.text))) for v in claim_dates)
+            ]
+            if not dated:
+                stated = [d for d in best_docs if extract_dates(d.text)]
+                if not stated or any(_inside_span(y, d.text) for d in stated for _, y in claim_dates):
+                    return (
+                        Verdict.UNSUPPORTED,
+                        [],
+                        "The claim gives a date the best-matching source does not state.",
+                    )
+                culprit = self._best(undated, stated)
+                return (
+                    Verdict.CONTRADICTED,
+                    [Citation(doc_id=culprit.id, span=culprit.text)],
+                    "The source gives a different date than the claim.",
+                )
+            # the claim's other figures are now checked against the dated passage
+            subject_docs = dated
+
+        claim_q = extract_quantities(undated)
         # union of quantities across the on-subject passages
         doc_q: dict[str, set[float]] = {"pct": set(), "money": set(), "num": set()}
         for d in subject_docs:
-            dq = extract_quantities(d.text)
+            dq = extract_quantities(_without_dates(d.text))
             for kind in doc_q:
                 doc_q[kind] |= dq[kind]
 
@@ -265,7 +353,7 @@ class ReferenceReviewer(ReviewerAdapter):
     def _best_with_kind(claim: str, docs: list[Doc], kind: str) -> Doc:
         """The on-subject passage that actually states a value of ``kind`` (so a
         contradiction is cited to the passage carrying the conflicting figure)."""
-        with_kind = [d for d in docs if extract_quantities(d.text)[kind]]
+        with_kind = [d for d in docs if extract_quantities(_without_dates(d.text))[kind]]
         pool = with_kind or docs
         return max(pool, key=lambda d: (overlap_score(claim, d.text), d.id))
 
