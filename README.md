@@ -339,3 +339,12 @@ the deterministic checks, the published-falsehood metric, and the gate score the
 upgrade on exactly these cases, unchanged. Grounding isolation is also a
 structural check today; a stricter prompt manifest (corpus hash, prompt-builder
 version) is the next hardening step.
+
+## Author
+
+Built by [Al Emadian](https://alemadian.com). The idea behind it is told without
+the code in [How to trust what an AI approved](https://alemadian.com/notes/cite-or-abstain/).
+Two siblings: [pincite](https://github.com/alemadian/pincite) answers questions
+from pinned sources under the same cite-or-abstain rule, and
+[qa-eval-harness](https://github.com/alemadian/qa-eval-harness) scores answers
+that cite their sources.
